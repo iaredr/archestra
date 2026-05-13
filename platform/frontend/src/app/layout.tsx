@@ -8,8 +8,10 @@ import { ThemeProvider } from "./_parts/theme-provider";
 import "./globals.css";
 import { DEFAULT_APP_DESCRIPTION } from "@shared";
 import { DynamicHead } from "@/components/dynamic-head";
+import { MaintenanceMode } from "@/components/maintenance-mode";
 import { OrgThemeLoader } from "@/components/org-theme-loader";
 import { ChatProvider } from "@/lib/chat/global-chat.context";
+import { getMaintenanceModeMessage } from "@/lib/config/config";
 import { WebsocketInitializer } from "./_parts/websocket-initializer";
 import { WithAuthCheck } from "./_parts/with-auth-check";
 import { WithPagePermissions } from "./_parts/with-page-permissions";
@@ -164,6 +166,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const maintenanceMessage = getMaintenanceModeMessage();
+
   return (
     <html
       lang="en"
@@ -175,29 +179,40 @@ export default function RootLayout({
         <link rel="icon" href="/favicon.ico" />
       </head>
       <body className="font-sans antialiased">
-        <ArchestraQueryClientProvider>
-          <AuthProvider>
-            <ChatProvider>
-              <ThemeProvider
-                attribute="class"
-                defaultTheme="system"
-                enableSystem
-                disableTransitionOnChange
-              >
-                <PostHogProviderWrapper>
-                  <OrgThemeLoader />
-                  <DynamicHead />
-                  <WithAuthCheck>
-                    <WebsocketInitializer />
-                    <AppShell>
-                      <WithPagePermissions>{children}</WithPagePermissions>
-                    </AppShell>
-                  </WithAuthCheck>
-                </PostHogProviderWrapper>
-              </ThemeProvider>
-            </ChatProvider>
-          </AuthProvider>
-        </ArchestraQueryClientProvider>
+        {maintenanceMessage ? (
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
+            <MaintenanceMode message={maintenanceMessage} />
+          </ThemeProvider>
+        ) : (
+          <ArchestraQueryClientProvider>
+            <AuthProvider>
+              <ChatProvider>
+                <ThemeProvider
+                  attribute="class"
+                  defaultTheme="system"
+                  enableSystem
+                  disableTransitionOnChange
+                >
+                  <PostHogProviderWrapper>
+                    <OrgThemeLoader />
+                    <DynamicHead />
+                    <WithAuthCheck>
+                      <WebsocketInitializer />
+                      <AppShell>
+                        <WithPagePermissions>{children}</WithPagePermissions>
+                      </AppShell>
+                    </WithAuthCheck>
+                  </PostHogProviderWrapper>
+                </ThemeProvider>
+              </ChatProvider>
+            </AuthProvider>
+          </ArchestraQueryClientProvider>
+        )}
       </body>
     </html>
   );

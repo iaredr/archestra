@@ -8,6 +8,7 @@ vi.mock("next-runtime-env", () => ({
 import {
   getBackendBaseUrl,
   getExternalProxyUrls,
+  getMaintenanceModeMessage,
   getWebSocketUrl,
 } from "./config";
 
@@ -213,6 +214,79 @@ describe("getExternalProxyUrls", () => {
       "https://api.example.com/v1",
       "https://proxy.example.com/v1",
     ]);
+  });
+});
+
+describe("getMaintenanceModeMessage", () => {
+  const originalEnv = process.env;
+  const originalWindow = global.window;
+
+  beforeEach(() => {
+    process.env = { ...originalEnv };
+    delete process.env.NEXT_PUBLIC_ARCHESTRA_MAINTENANCE_MODE_MESSAGE;
+    delete process.env.ARCHESTRA_MAINTENANCE_MODE_MESSAGE;
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    process.env = originalEnv;
+    global.window = originalWindow;
+  });
+
+  it("should return null when no maintenance env vars are set", () => {
+    expect(getMaintenanceModeMessage()).toBeNull();
+  });
+
+  it("should return the NEXT_PUBLIC message when set", () => {
+    process.env.NEXT_PUBLIC_ARCHESTRA_MAINTENANCE_MODE_MESSAGE =
+      "Upgrading database, back in 10 minutes.";
+
+    expect(getMaintenanceModeMessage()).toBe(
+      "Upgrading database, back in 10 minutes.",
+    );
+  });
+
+  it("should fall back to ARCHESTRA_MAINTENANCE_MODE_MESSAGE on the server", () => {
+    // @ts-expect-error - intentionally setting window to undefined for server-side test
+    global.window = undefined;
+    process.env.ARCHESTRA_MAINTENANCE_MODE_MESSAGE = "Scheduled maintenance.";
+
+    expect(getMaintenanceModeMessage()).toBe("Scheduled maintenance.");
+  });
+
+  it("should prioritize NEXT_PUBLIC over the server-only fallback", () => {
+    // @ts-expect-error - intentionally setting window to undefined for server-side test
+    global.window = undefined;
+    process.env.NEXT_PUBLIC_ARCHESTRA_MAINTENANCE_MODE_MESSAGE = "Public msg.";
+    process.env.ARCHESTRA_MAINTENANCE_MODE_MESSAGE = "Server-only msg.";
+
+    expect(getMaintenanceModeMessage()).toBe("Public msg.");
+  });
+
+  it("should treat an empty string as not set", () => {
+    process.env.NEXT_PUBLIC_ARCHESTRA_MAINTENANCE_MODE_MESSAGE = "";
+
+    expect(getMaintenanceModeMessage()).toBeNull();
+  });
+
+  it("should treat a whitespace-only string as not set", () => {
+    process.env.NEXT_PUBLIC_ARCHESTRA_MAINTENANCE_MODE_MESSAGE = "   \n  \t";
+
+    expect(getMaintenanceModeMessage()).toBeNull();
+  });
+
+  it("should trim surrounding whitespace from the message", () => {
+    process.env.NEXT_PUBLIC_ARCHESTRA_MAINTENANCE_MODE_MESSAGE =
+      "  Back soon.  ";
+
+    expect(getMaintenanceModeMessage()).toBe("Back soon.");
+  });
+
+  it("should ignore the server-only var on the client", () => {
+    // jsdom provides window — simulate client environment
+    process.env.ARCHESTRA_MAINTENANCE_MODE_MESSAGE = "Server-only msg.";
+
+    expect(getMaintenanceModeMessage()).toBeNull();
   });
 });
 

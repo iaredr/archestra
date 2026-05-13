@@ -688,6 +688,14 @@ The following environment variables can be used to configure Archestra Platform.
   - Default: `info`
   - Supported values: `trace`, `debug`, `info`, `warn`, `error`, `fatal`
 
+- **`ARCHESTRA_MAINTENANCE_MODE_MESSAGE`** - Puts the deployment into maintenance mode.
+  - Default: unset (normal operation)
+  - When set to a non-empty string, the frontend serves a full-screen maintenance page to **all visitors** (including unauthenticated users) instead of the normal app shell. The configured value is shown as the body copy on that page; newlines are preserved.
+  - Use this for short windows (e.g. database upgrades, scheduled maintenance) where you need to lock users out of the UI without taking the deployment offline.
+  - Unset the variable (or set it to an empty string) and restart the frontend to restore normal access.
+  - Example: `ARCHESTRA_MAINTENANCE_MODE_MESSAGE="We're upgrading the database. Back online by 02:00 UTC."`
+  - The frontend will also honour `NEXT_PUBLIC_ARCHESTRA_MAINTENANCE_MODE_MESSAGE` if you prefer a runtime-injected variable. When both are set, `NEXT_PUBLIC_*` wins.
+
 ### Authentication & Security
 
 - **`ARCHESTRA_AUTH_SECRET`** - Secret key used for signing authentication tokens, encrypting secrets stored in the database, and encrypting JWKS private keys.

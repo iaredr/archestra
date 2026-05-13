@@ -84,6 +84,39 @@ export const getExternalProxyUrls = (): string[] => {
 };
 
 /**
+ * Get the deployment maintenance mode message.
+ *
+ * When this returns a non-empty string, the frontend serves a maintenance
+ * page to all visitors instead of the normal app shell. Returns `null` when
+ * the variable is unset, empty, or whitespace-only (i.e. normal operation).
+ *
+ * Priority:
+ * 1. NEXT_PUBLIC_ARCHESTRA_MAINTENANCE_MODE_MESSAGE (runtime, client/server)
+ * 2. ARCHESTRA_MAINTENANCE_MODE_MESSAGE (server-side only)
+ */
+export const getMaintenanceModeMessage = (): string | null => {
+  const publicMsg = env("NEXT_PUBLIC_ARCHESTRA_MAINTENANCE_MODE_MESSAGE");
+  if (publicMsg) {
+    const trimmed = publicMsg.trim();
+    if (trimmed.length > 0) {
+      return trimmed;
+    }
+  }
+
+  if (
+    typeof window === "undefined" &&
+    process.env.ARCHESTRA_MAINTENANCE_MODE_MESSAGE
+  ) {
+    const trimmed = process.env.ARCHESTRA_MAINTENANCE_MODE_MESSAGE.trim();
+    if (trimmed.length > 0) {
+      return trimmed;
+    }
+  }
+
+  return null;
+};
+
+/**
  * Get the WebSocket URL for general communication.
  *
  * Client-side: Uses relative URL that goes through Next.js rewrite (see next.config.ts).
@@ -215,6 +248,18 @@ export default {
      */
     get url() {
       return getWebSocketUrl();
+    },
+  },
+  /**
+   * Site-wide deployment controls (e.g. maintenance mode).
+   */
+  site: {
+    /**
+     * Maintenance mode message. When non-null, the frontend serves a
+     * maintenance page instead of the normal app shell.
+     */
+    get maintenanceModeMessage() {
+      return getMaintenanceModeMessage();
     },
   },
   debug: process.env.NODE_ENV !== "production",
